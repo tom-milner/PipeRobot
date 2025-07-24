@@ -52,6 +52,7 @@ def plot_force(mass, acc, theta, motor_rpms):
         "Max Force",
     )
     ax.set_xlabel("Cam Angle (normalised)")
+    ax.set_xlim([0, 1])
     plt.savefig("cam_force.pdf", dpi=300, format="pdf", bbox_inches="tight")
 
     return force_reqs
@@ -66,13 +67,14 @@ def plot_torque(force, v, radius, theta, mass, motor_rpms):
     plot_utils.plot_rpms_lines_table(
         ax,
         theta,
-        force,
+        torque,
         "Torque (N·m)",
         f"Torque Requirements of Cycloidal Cam ({mass:.2f}kg Mass)",
         motor_rpms,
         "Max Force",
     )
     ax.set_xlabel("Cam Angle (normalised)")
+    ax.set_xlim([0, 1])
     plt.savefig("cam_torque.pdf", dpi=300, format="pdf", bbox_inches="tight")
 
 
@@ -103,7 +105,7 @@ def main():
     radius = (cam_shaft_diam / 2) / 100  # Convert to m.
     plot_torque(force, v_m, radius, theta, mass, motor_rpms)
 
-    plt.show()
+    # plt.show()
 
 
 if __name__ == "__main__":
