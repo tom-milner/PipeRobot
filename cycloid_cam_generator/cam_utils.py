@@ -3,22 +3,31 @@ import numpy as np
 from blume.table import table
 
 
-def polynomial(theta, beta):
+def sin_squared(theta):
+    u = theta * np.pi
+
+    s = np.sin(u) ** 2
+    v = 2 * np.pi * np.sin(u) * np.cos(u)
+    a = 2 * np.pi**2 * (np.cos(u) ** 2 - np.sin(u) ** 2)
+    j = -8 * np.pi**3 * np.sin(u) * np.cos(u)
+
+    return s, v, a, j
+
+
+def polynomial(theta):
     """Calculate displacement based on normalized angle u."""
-    u = theta / beta
+    u = theta
     s = 64 * u**3 - 192 * u**4 + 192 * u**5 - 64 * u**6
 
     # First derivative (velocity with respect to theta)
-    ds_du = 192 * u**2 - 768 * u**3 + 960 * u**4 - 384 * u**5
-    v = ds_du / beta  # chain rule: ds/dθ = ds/du * du/dθ = ds/du * (1/β)
+    v = 192 * u**2 - 768 * u**3 + 960 * u**4 - 384 * u**5
 
     # Second derivative (acceleration with respect to theta)
-    d2s_du2 = 384 * u - 2304 * u**2 + 3840 * u**3 - 1920 * u**4
-    a = d2s_du2 / (beta**2)
+    a = 384 * u - 2304 * u**2 + 3840 * u**3 - 1920 * u**4
 
     # Third derivative (jerk with respect to theta)
-    d3s_du3 = 384 - 4608 * u + 11520 * u**2 - 7680 * u**3
-    j = d3s_du3 / (beta**3)
+    j = 384 - 4608 * u + 11520 * u**2 - 7680 * u**3
+
     return s, v, a, j
 
 
@@ -40,7 +49,7 @@ def cycloidal(theta, beta):
     return s, v, a, j
 
 
-def generate_symmetrical_cycloid(N=1000):
+def generate_symmetrical_cycloid_svaj(N=1000):
     beta = 0.5
     rise_samples = int(beta * N)
     fall_samples = int(np.ceil((1 - beta) * N))
@@ -57,6 +66,19 @@ def generate_symmetrical_cycloid(N=1000):
     a = np.concatenate((a_rise, a_fall))
     j = np.concatenate((j_rise, -j_fall))
 
+    return s, v, a, j, theta
+
+
+def generate_sin_squared_svaj():
+    theta = np.linspace(0, 1, 10000)
+    s, v, a, j = sin_squared(theta)
+
+    return s, v, a, j, theta
+
+
+def generate_polynomial_svaj():
+    theta = np.linspace(0, 1, 10000)
+    s, v, a, j = polynomial(theta)
     return s, v, a, j, theta
 
 

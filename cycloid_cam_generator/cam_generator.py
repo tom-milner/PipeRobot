@@ -3,15 +3,7 @@ import matplotlib.pyplot as plt
 import cam_utils, plot_utils
 
 
-def norm_cam_path():
-    # Generate normalised cam path.
-    s, v, a, j, theta = cam_utils.generate_symmetrical_cycloid()
-
-    plot_utils.plot_simple_svaj(s, v, a, j, theta)
-    plt.savefig(
-        "cam_path.pdf", dpi=300, format="pdf", bbox_inches="tight", transparent=True
-    )
-    return s, v, a, j, theta
+curve_name = ""
 
 
 def map_svaj(s, v, a, j, theta, stroke_length, motor_rpms, cam_shaft_diam):
@@ -19,9 +11,11 @@ def map_svaj(s, v, a, j, theta, stroke_length, motor_rpms, cam_shaft_diam):
         s, v, a, j, theta, stroke_length, motor_rpms, cam_shaft_diam
     )
     plot_utils.plot_mapped_svaj(
-        s_m, v_m, a_m, j_m, theta, stroke_length, cam_shaft_diam, motor_rpms
+        s_m, v_m, a_m, j_m, theta, stroke_length, cam_shaft_diam, motor_rpms, curve_name
     )
-    plt.savefig("cam_path_mapped.pdf", dpi=300, format="pdf", bbox_inches="tight")
+    plt.savefig(
+        f"{curve_name}_cam_path_mapped.pdf", dpi=300, format="pdf", bbox_inches="tight"
+    )
 
     return s_m, v_m, a_m, j_m, theta_m
 
@@ -47,13 +41,15 @@ def plot_force(mass, acc, theta, motor_rpms):
         theta,
         force_reqs,
         "Force (N)",
-        f"Force Requirements of Cycloidal Cam ({mass:.2f}kg Mass)",
+        f"Force Requirements of {curve_name} Cam ({mass:.2f}kg Mass)",
         motor_rpms,
         "Max Force",
     )
     ax.set_xlabel("Cam Angle (normalised)")
     ax.set_xlim([0, 1])
-    plt.savefig("cam_force.pdf", dpi=300, format="pdf", bbox_inches="tight")
+    plt.savefig(
+        f"{curve_name}_cam_force.pdf", dpi=300, format="pdf", bbox_inches="tight"
+    )
 
     return force_reqs
 
@@ -69,19 +65,35 @@ def plot_torque(force, v, radius, theta, mass, motor_rpms):
         theta,
         torque,
         "Torque (N·m)",
-        f"Torque Requirements of Cycloidal Cam ({mass:.2f}kg Mass)",
+        f"Torque Requirements of {curve_name} Cam ({mass:.2f}kg Mass)",
         motor_rpms,
         "Max Force",
     )
     ax.set_xlabel("Cam Angle (normalised)")
     ax.set_xlim([0, 1])
-    plt.savefig("cam_torque.pdf", dpi=300, format="pdf", bbox_inches="tight")
+    plt.savefig(
+        f"{curve_name}_cam_torque.pdf", dpi=300, format="pdf", bbox_inches="tight"
+    )
 
 
 def main():
     plt.rcParams.update({"font.size": 11})
 
-    s, v, a, j, theta = norm_cam_path()
+    global curve_name
+    curve_name = "Polynomial"
+
+    # s, v, a, j, theta = cam_utils.generate_symmetrical_cycloid_svaj()
+    # s, v, a, j, theta = cam_utils.generate_sin_squared_svaj()
+    s, v, a, j, theta = cam_utils.generate_polynomial_svaj()
+
+    plot_utils.plot_simple_svaj(s, v, a, j, theta, curve_name)
+    plt.savefig(
+        f"{curve_name}_cam_path.pdf",
+        dpi=300,
+        format="pdf",
+        bbox_inches="tight",
+        transparent=True,
+    )
 
     # Map to cam.
     stroke_length = 3  # mm
@@ -92,7 +104,7 @@ def main():
     )
 
     # Export cam points.
-    create_fusion_csv("cam_path", theta_m, s_m)
+    create_fusion_csv(f"{curve_name}_cam_path", theta_m, s_m)
 
     # Plot force requirements.
     # mass = 3.94 / 1000  # Just cam, in kg.

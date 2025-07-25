@@ -11,7 +11,7 @@ colors = [
 ]  # Teal Green
 
 
-def plot_simple_svaj(s, v, a, j, theta):
+def plot_simple_svaj(s, v, a, j, theta, curve_name):
     fig, axs = plt.subplots(4, 1, figsize=(10, 8), sharex=True, layout="constrained")
 
     axs[0].plot(theta, s, label="Displacement (s)")
@@ -41,7 +41,7 @@ def plot_simple_svaj(s, v, a, j, theta):
     axs[3].set_title("d) Jerk j")
     axs[3].set_xticks(np.arange(0, 1.1, 0.1))
 
-    fig.suptitle("SVAJ Diagram of Cycloidal Cam")
+    fig.suptitle(f"SVAJ Diagram of {curve_name} Cam")
     axs[3].set_xlim([0, 1])
 
     return fig, axs
@@ -84,7 +84,9 @@ def plot_rpms_lines_table(ax, x, y, y_label, title, rpms, table_header):
     add_table(ax, data_table)
 
 
-def plot_mapped_svaj(s, v, a, j, theta, stroke_length, cam_shaft_diam, motor_rpms):
+def plot_mapped_svaj(
+    s, v, a, j, theta, stroke_length, cam_shaft_diam, motor_rpms, curve_name
+):
 
     # Plotting
     fig, axs = plt.subplots(4, 1, figsize=(10, 8), sharex=True, layout="constrained")
@@ -121,6 +123,6 @@ def plot_mapped_svaj(s, v, a, j, theta, stroke_length, cam_shaft_diam, motor_rpm
         axs[3], theta, j, "j $(mm/s^3)$", "d) Jerk j", motor_rpms, "Max Jerk"
     )
 
-    fig.suptitle(f"SVAJ Diagram of Cycloidal Cam")
+    fig.suptitle(f"SVAJ Diagram of {curve_name} Cam")
     axs[3].set_xlim([0, 1])
     axs[3].set_xlabel("Cam Angle (normalised)")
