@@ -51,11 +51,9 @@ def plot_force(s, mass, acc, theta, motor_rpms):
 def plot_torque(s, force, v, radius, theta, mass, motor_rpms):
     # Plot torque for each RPM
 
-    L = 3  # External load (i.e. friction coefficients) (N)
+    L = 0.59  # External load (i.e. friction coefficients) (N)
     omegas = np.divide(np.atleast_2d(motor_rpms).T, 60) * 2 * np.pi
-
     torque = (L + force) * np.divide(v, omegas)
-
     torque = torque * (1000 / 9.81)  # Convert N·m to kg·mm
 
     fig, ax = plot_utils.plot_standalone(
@@ -77,10 +75,64 @@ def plot_torque(s, force, v, radius, theta, mass, motor_rpms):
     lines, labels = ax[0].get_legend_handles_labels()
     lines2, labels2 = ax2.get_legend_handles_labels()
     ax[0].legend(lines2 + lines, labels2 + labels)
-
     plt.savefig(
         f"{curve_name}_cam_torque.pdf", dpi=300, format="pdf", bbox_inches="tight"
     )
+
+    # Add a plot for motor vs cam torques.
+    fig, ax = plt.subplots(
+        1,
+        1,
+        figsize=(10, 5),
+    )
+    maxes = np.array([max(t) for t in torque])
+    micro_x = np.linspace(min(maxes), max(maxes), 1000)
+    micro_metals = [
+        ["1400", 1400 - 670 * micro_x],
+        ["720", 660 - 200 * micro_x],
+        ["650", 620 - 85 * micro_x],
+        ["590", 590 - 68 * micro_x],
+        ["420", 390 - (72 * micro_x)],
+        ["290", 270 - 35 * micro_x],
+        ["220", 210 - (22 * micro_x)],
+    ]
+
+    rpms = omegas * 60 / (np.pi * 2)
+    ax.plot(maxes, rpms, label="Required Cam Torque")
+    [
+        ax.plot(micro_x, motor[1], label=f"{motor[0]} RPM Motor")
+        for motor in micro_metals
+    ]
+    ax.set_xlabel("Torque (kgmm)")
+    ax.set_ylabel("RPM")
+    ax.set_xlim([min(maxes), 10])
+    ax.set_ylim([0, 700])
+    ax.set_xticks(np.arange(1, 11, 1))
+    ax.grid(which="both")
+    ax.legend(loc="upper right")
+    ax.set_title(f"{curve_name} Cam vs Micro Metal Motor RPMs and Torque")
+    # ax.ticklabel_format(axis="both", style="sci", scilimits=(0, 3))
+    # ax.set_xticks(np.arange(0, 1.1, 0.1))
+    plt.savefig(
+        f"{curve_name}_cam_motor_torque.pdf", dpi=300, format="pdf", bbox_inches="tight"
+    )
+
+    # rpms = omegas * 60 / (np.pi * 2)
+    # ax.plot(maxes, rpms, label="Required Cam Torque")
+    # [ax.plot(maxes, motor[1], label=f"{motor[0]} RPM Motor") for motor in micro_metals]
+    # ax.set_xlabel("Torque (kgmm)")
+    # ax.set_ylabel("RPM")
+    # ax.set_xlim([min(maxes), 10])
+    # ax.set_ylim([0, max(rpms)])
+    # ax.grid("both")
+    # ax.legend(loc="upper right")
+    # ax.set_title(f"{curve_name} Cam vs Micro Metal Motor RPMs and Torque")
+    # # ax.ticklabel_format(axis="both", style="sci", scilimits=(0, 3))
+    # # ax.set_xticks(np.arange(0, 1.1, 0.1))
+    # plt.savefig(
+    #     f"{curve_name}_cam_motor_torque.pdf", dpi=300, format="pdf", bbox_inches="tight"
+    # )
+
     return fig
 
 
@@ -90,10 +142,12 @@ def calc_cam(s, v, a, j, theta):
     figs.append(fig)
 
     # Map to cam.
-    stroke_length = 3  # mm
+    stroke_length = 5  # mm
     cam_shaft_diam = 5  # mm
     # motor_rpms = [2200, 1750, 420, 220]
-    motor_rpms = [290, 420, 720]
+    # motor_rpms = [290, 420, 720]
+    # motor_rpms = np.arange(50, 750, 50)
+    motor_rpms = np.arange(100, 1500, 200)
 
     s_m, v_m, a_m, j_m, theta_m = cam_utils.map_svaj_onto_cam(
         s, v, a, j, theta, stroke_length, motor_rpms, cam_shaft_diam
@@ -110,15 +164,15 @@ def calc_cam(s, v, a, j, theta):
     create_fusion_csv(f"{curve_name}_cam_path", theta_m, s_m)
 
     # Plot force requirements.
-    mass = 3.94 / 1000  # Just cam, in kg.
-    # mass = 39.81 / 1000  # Whole robot, in kg.
+    # mass = 3.94 / 1000  # Just cam, in kg.
+    mass = 31.04 / 1000  # Whole robot, in kg.
     a_m /= 1000  # Convert acceleration from mm/s^2 into m/s^2.
     force, fig, ax = plot_force(s_m, mass, a_m, theta, motor_rpms)
     figs.append(fig)
 
     # Calculate torque
     v_m /= 1000  # Convert to m/s
-    radius = (cam_shaft_diam / 2) / 100  # Convert to m.
+    radius = (cam_shaft_diam / 2) / 1000  # Convert to m.
     fig = plot_torque(s_m, force, v_m, radius, theta, mass, motor_rpms)
     figs.append(fig)
 

@@ -2,8 +2,21 @@ import matplotlib.pyplot as plt
 import matplotlib
 import numpy as np
 
-linestyles = ["--", "-.", "-", ":"]
+linestyles = [
+    "--",
+    "-.",
+    "-",
+    ":",
+    "-",
+    "--",
+    ":",
+    "-.",
+]
 colors = [
+    "#D62828",  # Strong Red
+    "#003049",  # Deep Blue
+    "#F77F00",  # Vivid Orange
+    "#2A9D8F",
     "#D62828",  # Strong Red
     "#003049",  # Deep Blue
     "#F77F00",  # Vivid Orange
@@ -140,8 +153,8 @@ def plot_mapped_svaj(
 
     # Add displacement table.
     data_table = [
-        ["Cam Radius (mm)", "$L$ (mm)"],
-        [f"{cam_shaft_diam/2}", f"{stroke_length}"],
+        ["$L$ (mm)"],
+        [f"{stroke_length}"],
     ]
     add_table(axs[0][1], data_table)
 
