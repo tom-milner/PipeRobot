@@ -1,22 +1,16 @@
 import matplotlib.pyplot as plt
 import matplotlib
 import numpy as np
+from cam_utils import Cam
+import copy
 
 linestyles = [
     "--",
     "-.",
-    "-",
     ":",
     "-",
-    "--",
-    ":",
-    "-.",
 ]
 colors = [
-    "#D62828",  # Strong Red
-    "#003049",  # Deep Blue
-    "#F77F00",  # Vivid Orange
-    "#2A9D8F",
     "#D62828",  # Strong Red
     "#003049",  # Deep Blue
     "#F77F00",  # Vivid Orange
@@ -26,7 +20,9 @@ colors = [
 subplot_ratio = [5, 1]
 
 
-def plot_simple_svaj(s, v, a, j, theta, curve_name):
+def plot_simple_svaj(cam: Cam):
+    s, v, a, j, theta = cam.norm_svaj()
+
     fig, axs = plt.subplots(4, 1, figsize=(10, 8), sharex=True, layout="constrained")
 
     axs[0].plot(theta, s, label="Displacement (s)")
@@ -56,7 +52,7 @@ def plot_simple_svaj(s, v, a, j, theta, curve_name):
     axs[3].set_title("d) Jerk j")
     axs[3].set_xticks(np.arange(0, 1.1, 0.1))
 
-    fig.suptitle(f"SVAJ Diagram of {curve_name} Cam")
+    fig.suptitle(f"SVAJ Diagram of {cam.curve_name} Cam")
     axs[3].set_xlim([0, 1])
 
     return fig, axs
@@ -102,7 +98,7 @@ def plot_rpms_lines_table(ax, x, y, y_label, title, rpms, table_header):
         ax[0].plot(
             x,
             line,
-            label=f"{rpms[idx]} RPM",
+            label=f"{rpms[idx]:.0f} RPM",
             linestyle=linestyles[idx],
             color=colors[idx],
         )
@@ -110,7 +106,7 @@ def plot_rpms_lines_table(ax, x, y, y_label, title, rpms, table_header):
     ]
 
     ax[0].set_ylabel(y_label)
-    ax[0].grid(True)
+    # ax[0].grid(True)
     ax[0].legend(loc="lower left")
     ax[0].set_title(title)
     ax[0].ticklabel_format(axis="both", style="sci", scilimits=(0, 3))
@@ -120,16 +116,20 @@ def plot_rpms_lines_table(ax, x, y, y_label, title, rpms, table_header):
     maxes = [max(y[idx]) for (idx, rpm) in enumerate(rpms)]
     data_table.extend(
         [
-            [rpms[idx], f"{maxes[idx]:{'.2e' if maxes[idx]>999 else ".2f"}}"]
+            [f"{rpms[idx]:.0f}", f"{maxes[idx]:{'.2e' if maxes[idx]>999 else ".2f"}}"]
             for (idx, rpm) in enumerate(rpms)
         ]
     )
     add_table(ax[1], data_table)
 
 
-def plot_mapped_svaj(
-    s, v, a, j, theta, stroke_length, cam_shaft_diam, motor_rpms, curve_name
-):
+def plot_mapped_svaj(cam: list, rpms):
+
+    cams = []
+    for rpm in rpms:
+        new_cam = copy.deepcopy(cam)
+        new_cam.calc_rpm(rpm)
+        cams.append(new_cam)
 
     # Plotting
     fig, axs = plt.subplots(
@@ -141,39 +141,65 @@ def plot_mapped_svaj(
         gridspec_kw={"width_ratios": subplot_ratio},
     )
 
-    # First, plot displacement.
-    axs[0][0].plot(theta, s, label="Displacement (s)")
+    s_mapped = [cam.s_mapped * 1000 for cam in cams]
+    v_mapped = [cam.v_mapped * 1000 for cam in cams]
+    a_mapped = [cam.a_mapped * 1000 for cam in cams]
+    j_mapped = [cam.j_mapped * 1000 for cam in cams]
+    rpms = [cam.rpm() for cam in cams]
+
+    theta = cams[0].theta
+
+    # First, plot displacement of one cam. ASSUMING ALL CAMS ARE SAME DISPLACEMENT!
+    axs[0][0].plot(theta, s_mapped[0], label="Displacement (s)")
 
     # Format displacement plot.
     axs[0][0].ticklabel_format(axis="both", style="sci", scilimits=(0, 0))
     axs[0][0].set_ylabel("s $(mm)$")
-    axs[0][0].grid(True)
+    # axs[0][0].grid(True)
     axs[0][0].set_title("a) Displacement s")
-    axs[0][0].set_yticks(np.arange(0, max(s) + 1, 1))
+    axs[0][0].set_yticks(np.arange(0, max(s_mapped[0]) + 1, 1))
 
     # Add displacement table.
     data_table = [
         ["$L$ (mm)"],
-        [f"{stroke_length}"],
+        [f"{cams[0].stroke_length}"],
     ]
     add_table(axs[0][1], data_table)
 
     # Plot velocity.
     plot_rpms_lines_table(
-        axs[1], theta, v, "v $(mm/s)$", "b) Velocity v", motor_rpms, "Max Vel"
+        axs[1],
+        theta,
+        v_mapped,
+        "v $(mm/s)$",
+        "b) Velocity v",
+        rpms,
+        "Max Vel",
     )
 
     # Plot acceleration.
     plot_rpms_lines_table(
-        axs[2], theta, a, "a $(mm/s^2)$", "c) Acceleration a", motor_rpms, "Max Acc"
+        axs[2],
+        theta,
+        a_mapped,
+        "a $(mm/s^2)$",
+        "c) Acceleration a",
+        rpms,
+        "Max Acc",
     )
 
     # Plot jerk.
     plot_rpms_lines_table(
-        axs[3], theta, j, "j $(mm/s^3)$", "d) Jerk j", motor_rpms, "Max Jerk"
+        axs[3],
+        theta,
+        j_mapped,
+        "j $(mm/s^3)$",
+        "d) Jerk j",
+        rpms,
+        "Max Jerk",
     )
 
-    fig.suptitle(f"SVAJ Diagram of {curve_name} Cam")
+    fig.suptitle(f"SVAJ Diagram of {cams[0].curve_name} Cam")
     axs[3][0].set_xlim([0, 1])
     axs[3][0].set_xlabel("Cam Angle (normalised)")
 
