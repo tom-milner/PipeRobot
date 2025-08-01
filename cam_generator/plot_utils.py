@@ -7,8 +7,8 @@ import copy
 linestyles = [
     "--",
     "-.",
-    ":",
     "-",
+    ":",
 ]
 colors = [
     "#D62828",  # Strong Red

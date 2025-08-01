@@ -13,10 +13,11 @@ class Cam:
         self.theta = theta
         self.curve_name = curve_name
 
-    def set_props(self, mass, stroke_length, shaft_diam):
+    def set_props(self, front_mass, back_mass, stroke_length, shaft_diam):
         # Set the physical properties of the cam. ALL IN STANDARD UNITS!
         self.cam_shaft_diam = shaft_diam
-        self.mass = mass
+        self.front_mass = front_mass
+        self.back_mass = back_mass
         self.stroke_length = stroke_length
 
         circ = shaft_diam * np.pi
@@ -37,30 +38,21 @@ class Cam:
         self.a_mapped = self.stroke_length * self.a * omega**2
         self.j_mapped = self.stroke_length * self.j * omega**3
 
-    def friction(self):
-        # Calculate new friction.
-        return self.mass * self.a_mapped
+    def inertia(self):
+        half = len(self.a_mapped) // 2
+        front = self.front_mass * self.a_mapped[:half]
+        back = self.back_mass * self.a_mapped[half:]
+        combined = np.concatenate([front, back])
+        return combined
 
     def torque(self, external_load):
-        friction = self.friction()
-        torque = (external_load + friction) * np.divide(self.v_mapped, self.omega)
+        inertia = self.inertia()
+        torque = (inertia + external_load) * np.divide(self.v_mapped, self.omega)
         torque *= 1000 / 9.81  # Convert to kgmm.
         return torque
 
     def norm_svaj(self):
         return self.s, self.v, self.a, self.v, self.theta
-
-
-# normalised s,v,a,j
-# mapped s,v,a,j
-# theta
-# mass
-# stroke length
-# cam_shaft_diam
-# curve_name
-
-# friction()
-# torque(external_load, omega)
 
 
 def sin_squared(theta):
