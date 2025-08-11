@@ -72,18 +72,19 @@ def plot_torque(cam: cam_utils.Cam, rpms, load):
     # Plot torque for each RPM
 
     L = load  # External load
+    directed_load = np.sign(cam.v_mapped) * ([load] * len(cam.v_mapped))
     torques = []
     for rpm in rpms:
         omega = rpm / 60 * 2 * np.pi
         cam.calc_omega(omega)
-        torques.append(cam.torque(L))
+        torques.append(cam.torque(directed_load))
 
     figs = []
     fig, ax = plot_utils.plot_standalone(
         cam.theta,
         torques,
         "Torque (kg·mm)",
-        f"Torque Requirements of {cam.curve_name} Cam ($m_f={cam.front_mass*1000:.2f}$g, $m_b={cam.back_mass*1000:.2f}$g with {L}N Load)",
+        f"Torque Requirements of {cam.curve_name} Cam ($L={cam.stroke_length*1000}$mm, $m_f={cam.front_mass*1000:.2f}$g, $m_b={cam.back_mass*1000:.2f}$g, $F_F={L}$N Load)",
         "Max Torque",
         rpms,
     )
@@ -113,7 +114,7 @@ def plot_torque(cam: cam_utils.Cam, rpms, load):
 
     lines, labels = ax[0].get_legend_handles_labels()
     lines2, labels2 = ax2.get_legend_handles_labels()
-    ax[0].legend(lines2 + lines, labels2 + labels, loc="lower left")
+    ax[0].legend(lines2 + lines, labels2 + labels, loc="lower left", ncols=2)
     plt.savefig(
         f"{cam.curve_name}_cam_torque.pdf", dpi=300, format="pdf", bbox_inches="tight"
     )
@@ -124,28 +125,28 @@ def plot_torque(cam: cam_utils.Cam, rpms, load):
         2,
         figsize=(11, 3),
         layout="constrained",
-        gridspec_kw={"width_ratios": [1.3, 1]},
+        gridspec_kw={"width_ratios": [1, 1]},
     )
     figs.append(fig2)
 
     # calculate more torques.
-    rpms = np.linspace(0.1, 800, 1000)
+    rpms = np.linspace(0.1, 900, 1000)
     torques = []
     for rpm in rpms:
         omega = rpm / 60 * 2 * np.pi
         cam.calc_omega(omega)
-        torques.append(cam.torque(L))
+        torques.append(cam.torque(directed_load))
 
     max_t = np.array([max(t) for t in torques])
     avg_t = np.array([np.mean(np.where(t < 0, 0, t)) for t in torques])
     micro_metals = [
         ["(A)", "1400", "15:1", "MP", (1400 - rpms) / 670],
-        ["(B)", "720", "30:1", "MP", (660 - rpms) / 200],
-        ["(C)", "650", "50:1", "HPCB", (620 - rpms) / 85],
+        # ["(B)", "720", "30:1", "MP", (660 - rpms) / 200],
+        # ["(C)", "650", "50:1", "HPCB", (620 - rpms) / 85],
         ["(D)", "590", "50:1", "HP", (590 - rpms) / 68],
         ["(E)", "420", "50:1", "MP", (390 - rpms) / 72],
         ["(F)", "290", "75:1", "MP", (270 - rpms) / 35],
-        ["(G)", "220", "100:1", "MP", (210 - rpms) / 22],
+        # ["(G)", "220", "100:1", "MP", (210 - rpms) / 22],
     ]
 
     # ax[0].plot(max_t, rpms, label="Max Cam Driving Torque", linestyle="--")
@@ -187,12 +188,13 @@ def plot_torque(cam: cam_utils.Cam, rpms, load):
     data_table = [
         [
             "Motor",
-            "Max\nRPM",
-            "Gear\nRatio",
-            "Power",
-            "Avg Op.\nRPM",
-            "Avg Op.\nTorque\n(kgmm)",
-            "Max Op.\nTorque\n(kgmm)",
+            "Max RPM",
+            # "Gear\nRatio",
+            # "Power",
+            "Max Torque\n(kgmm)",
+            "Avg Torque\n(kgmm)",
+            "Avg RPM",
+            "Velocity\n(mm/s)",
         ]
     ]
     for idx, motor in enumerate(micro_metals):
@@ -201,23 +203,28 @@ def plot_torque(cam: cam_utils.Cam, rpms, load):
             [
                 motor[0],
                 motor[1],
-                motor[2],
-                motor[3],
-                (
-                    f"{avg_inter_torques[idx]:.2f}"
-                    if avg_inter_torques[idx] is not None
-                    else "NA"
-                ),
-                f"{avg_inter_rpms[idx]:.2f}",
+                # motor[2],
+                # motor[3],
                 (
                     f"{max_inter_torques[idx]:.2f}"
                     if max_inter_torques[idx] is not None
                     else "NA"
                 ),
+                (
+                    f"{avg_inter_torques[idx]:.2f}"
+                    if avg_inter_torques[idx] is not None
+                    else "NA"
+                ),
+                (
+                    f"{avg_inter_rpms[idx]:.2f}"
+                    if avg_inter_rpms[idx] is not None
+                    else "NA"
+                ),
+                f"{(avg_inter_rpms[idx] / 60 * cam.stroke_length*1000):.2f}",
             ]
         )
     matplotlib.table.PAD = 0.3
-    t = ax[1].table(data_table, loc="center", cellLoc="center")
+    t = ax[1].table(data_table, loc="center", cellLoc="center", edges="open")
     t.auto_set_font_size(False)
     t.set_fontsize(10)
     t.auto_set_column_width(col=[0, 1, 2, 3, 4, 5, 6])
@@ -233,11 +240,11 @@ def plot_torque(cam: cam_utils.Cam, rpms, load):
     all_inter_t = all_inter_t[all_inter_t != np.array(None)]
     all_inter_rpms = all_inter_rpms[all_inter_rpms != np.array(None)]
     ax[0].scatter(
-        all_inter_rpms, all_inter_t, marker="x", color="grey", zorder=2, alpha=0.6
+        all_inter_rpms, all_inter_t, marker="x", color="black", zorder=2, linewidth=0.5
     )
 
     ax[0].set_ylabel("Torque (kgmm)")
-    ax[0].set_xlabel("RPM")
+    ax[0].set_xlabel("$\\omega$ (RPM)")
     ax[0].set_xlim([0, 1.1 * max(all_inter_rpms)])
     # ax[0].set_xticks(np.arange(0, 11, 1))
     # ax[0].set_ylim([0.9 * min(all_inter_t), max(all_inter_t) * 1.7])
@@ -245,7 +252,7 @@ def plot_torque(cam: cam_utils.Cam, rpms, load):
     # ax[0].grid(which="both")
     ax[0].legend(loc="upper left", ncols=3)
     fig2.suptitle(
-        f"{cam.curve_name} Cam Motor Selection ($m_f={cam.front_mass*1000:.2f}$g, $m_b={cam.back_mass*1000:.2f}$g with {L}N Load)"
+        f"{cam.curve_name} Cam Motor Selection ($L={cam.stroke_length*1000}$mm, $m_f={cam.front_mass*1000:.2f}$g, $m_b={cam.back_mass*1000:.2f}$g, $F_F={L}$N)"
     )
     # ax.ticklabel_format(axis="both", style="sci", scilimits=(0, 3))
     # ax.set_xticks(np.arange(0, 1.1, 0.1))
@@ -262,19 +269,30 @@ def plot_torque(cam: cam_utils.Cam, rpms, load):
 def calc_cam(cam: cam_utils.Cam):
     figs = []
     fig, axs = plot_utils.plot_simple_svaj(cam)
+    plt.savefig(
+        f"{cam.curve_name}_simple.pdf",
+        dpi=300,
+        format="pdf",
+        bbox_inches="tight",
+    )
     figs.append(fig)
 
     # Map the cam
     stroke_length = 5 / 1000  # m
+    # stroke_length = 3 / 1000  # m
     cam_shaft_diam = 5 / 1000  # m
-    # mass = 3.94 / 1000  # Just cam, in kg.
 
-    f_mass = 8.77 / 1000
-    b_mass = 31.04 / 1000
-    # load = 0.59
-    load = 1.58
+    f_mass = 8.77 / 1000  # Front of the robot, with bristles.
+    b_mass = 31.04 / 1000  # Back of the robot, with motor etc.
+    # f_mass = b_mass = 3.94 / 1000  # Just cam, in kg.
+
+    load = 0.59  # Bristle Assembly C
+    # load = 1.58  # Bristle Assembly D
+    # load = 0
+
     cam.set_props(f_mass, b_mass, stroke_length, cam_shaft_diam)
-    rpms = [100, 400, 500, 600]
+    # rpms = [100, 300, 500, 700]
+    rpms = [200, 400, 600]
 
     fig, axs = plot_utils.plot_mapped_svaj(cam, rpms)
     plt.savefig(
@@ -304,7 +322,7 @@ def calc_cam(cam: cam_utils.Cam):
 
 
 def main():
-    plt.rcParams.update({"font.size": 11})
+    plt.rcParams.update({"font.size": 10})
 
     curves = [
         ["Cycloidal", cam_utils.generate_symmetrical_cycloid_svaj],

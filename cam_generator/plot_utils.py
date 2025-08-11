@@ -4,12 +4,7 @@ import numpy as np
 from cam_utils import Cam
 import copy
 
-linestyles = [
-    "--",
-    "-.",
-    "-",
-    ":",
-]
+linestyles = ["--", "-.", "-", (0, (3, 1, 1, 1.1, 1))]
 colors = [
     "#D62828",  # Strong Red
     "#003049",  # Deep Blue
@@ -26,30 +21,30 @@ def plot_simple_svaj(cam: Cam):
     fig, axs = plt.subplots(4, 1, figsize=(10, 8), sharex=True, layout="constrained")
 
     axs[0].plot(theta, s, label="Displacement (s)")
-    axs[0].set_ylabel("Normalised s")
+    axs[0].set_ylabel("$s \\quad (mm)$")
     axs[0].grid(True)
-    axs[0].set_title("a) Displacement s")
+    axs[0].set_title("a) Displacement")
 
     axs[1].plot(theta, v, color="orange", label="Velocity (v)")
-    axs[1].set_ylabel("Normalised v")
+    axs[1].set_ylabel("$v \\quad (mm/s)$")
     axs[1].grid(True)
     # axs[1].legend(loc="best")
-    axs[1].set_title("b) Velocity v")
+    axs[1].set_title("b) Velocity")
     axs[1].set_xticks(np.arange(0, 1.1, 0.1))
 
     axs[2].plot(theta, a, color="green", label="Acceleration (a)")
-    axs[2].set_ylabel("Normalised a")
+    axs[2].set_ylabel("$a \\quad (mm/s^2)$")
     axs[2].grid(True)
     # axs[2].legend(loc="best")
-    axs[2].set_title("c) Acceleration a")
+    axs[2].set_title("c) Acceleration")
     axs[2].set_xticks(np.arange(0, 1.1, 0.1))
 
     axs[3].plot(theta, j, label="Jerk (j)", color="red")
-    axs[3].set_ylabel("Normalised j")
-    axs[3].set_xlabel("Cam Angle (normalised)")
+    axs[3].set_ylabel("$j \\quad (mm/s^3)$")
+    axs[3].set_xlabel("$\\theta$ (normalised)")
     axs[3].grid(True)
     # axs[3].legend(loc="best")
-    axs[3].set_title("d) Jerk j")
+    axs[3].set_title("d) Jerk")
     axs[3].set_xticks(np.arange(0, 1.1, 0.1))
 
     fig.suptitle(f"SVAJ Diagram of {cam.curve_name} Cam")
@@ -88,7 +83,7 @@ def plot_standalone(x, y, y_label, title, table_header, motor_rpms):
         motor_rpms,
         table_header,
     )
-    ax[0].set_xlabel("Cam Angle (normalised)")
+    ax[0].set_xlabel("$\\theta$ (normalised)")
     ax[0].set_xlim([0, 1])
     return fig, ax
 
@@ -154,15 +149,15 @@ def plot_mapped_svaj(cam: list, rpms):
 
     # Format displacement plot.
     axs[0][0].ticklabel_format(axis="both", style="sci", scilimits=(0, 0))
-    axs[0][0].set_ylabel("s $(mm)$")
+    axs[0][0].set_ylabel("$\\dot s \\quad (mm)$")
     # axs[0][0].grid(True)
-    axs[0][0].set_title("a) Displacement s")
+    axs[0][0].set_title("a) Displacement")
     axs[0][0].set_yticks(np.arange(0, max(s_mapped[0]) + 1, 1))
 
     # Add displacement table.
     data_table = [
         ["$L$ (mm)"],
-        [f"{cams[0].stroke_length}"],
+        [f"{cams[0].stroke_length*1000}"],
     ]
     add_table(axs[0][1], data_table)
 
@@ -171,8 +166,8 @@ def plot_mapped_svaj(cam: list, rpms):
         axs[1],
         theta,
         v_mapped,
-        "v $(mm/s)$",
-        "b) Velocity v",
+        "$\\dot v \\quad (mm/s)$",
+        "b) Velocity",
         rpms,
         "Max Vel",
     )
@@ -182,8 +177,8 @@ def plot_mapped_svaj(cam: list, rpms):
         axs[2],
         theta,
         a_mapped,
-        "a $(mm/s^2)$",
-        "c) Acceleration a",
+        "$\\dot a \\quad (mm/s^2)$",
+        "c) Acceleration",
         rpms,
         "Max Acc",
     )
@@ -193,14 +188,14 @@ def plot_mapped_svaj(cam: list, rpms):
         axs[3],
         theta,
         j_mapped,
-        "j $(mm/s^3)$",
-        "d) Jerk j",
+        "$\\dot j \\quad (mm/s^3)$",
+        "d) Jerk",
         rpms,
         "Max Jerk",
     )
 
     fig.suptitle(f"SVAJ Diagram of {cams[0].curve_name} Cam")
     axs[3][0].set_xlim([0, 1])
-    axs[3][0].set_xlabel("Cam Angle (normalised)")
+    axs[3][0].set_xlabel("$\\theta$ (normalised)")
 
     return fig, axs

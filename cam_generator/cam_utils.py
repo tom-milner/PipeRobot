@@ -47,6 +47,9 @@ class Cam:
 
     def torque(self, external_load):
         inertia = self.inertia()
+        # e_load = len(inertia) * [external_load]
+        # half = int(len(inertia) / 2)
+        # e_load = np.concatenate([e_load[:half], np.negative(e_load[half:])])
         torque = (inertia + external_load) * np.divide(self.v_mapped, self.omega)
         torque *= 1000 / 9.81  # Convert to kgmm.
         return torque
