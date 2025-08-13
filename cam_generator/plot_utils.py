@@ -102,7 +102,7 @@ def plot_rpms_lines_table(ax, x, y, y_label, title, rpms, table_header):
 
     ax[0].set_ylabel(y_label)
     # ax[0].grid(True)
-    ax[0].legend(loc="lower left")
+    ax[0].legend(loc="lower left", ncols=2)
     ax[0].set_title(title)
     ax[0].ticklabel_format(axis="both", style="sci", scilimits=(0, 3))
     ax[0].set_xticks(np.arange(0, 1.1, 0.1))

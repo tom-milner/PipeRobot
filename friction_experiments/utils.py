@@ -31,6 +31,11 @@ def parse_friction_data():
         anchor = data["Anchor Trials"][ranges[i] : ranges[i + 1]].dropna().to_numpy()
         time = data["Time Trials (s)"][ranges[i] : ranges[i + 1]].dropna().to_numpy()
         time[time == "inf"] = np.inf
+        calc_vel = (
+            data["Calculated Velocity"][ranges[i] : ranges[i + 1]].dropna().to_numpy()
+        )
+
+        calc_vel = calc_vel[0] if len(calc_vel != 0) else 0
 
         # Compute averages.
         slip_avg = np.average(slip)
@@ -53,8 +58,14 @@ def parse_friction_data():
             "anchor_avg": anchor_avg,
             "time_avg": time_avg,
             "vel": vel,
+            "calc_vel": calc_vel,
         }
 
         assemblies.append(bristle_data)
 
     return assemblies
+
+
+if __name__ == "__main__":
+    ass = parse_friction_data()
+    [print(b["calc_vel"]) for b in ass]

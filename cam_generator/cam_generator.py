@@ -4,6 +4,9 @@ import cam_utils, plot_utils
 import matplotlib.backends.backend_pdf
 import copy
 
+plots_dir = "plots"
+csv_dir = "cam_paths"
+
 
 def create_fusion_csv(name, x, y):
     # Put data into csv format.
@@ -59,7 +62,7 @@ def plot_force(cam: cam_utils.Cam, rpms):
     ax[0].legend(lines2 + lines, labels2 + labels)
 
     plt.savefig(
-        f"{cams[0].curve_name}_cam_force.pdf",
+        f"{plots_dir}/{cams[0].curve_name}_cam_force.pdf",
         dpi=300,
         format="pdf",
         bbox_inches="tight",
@@ -116,7 +119,10 @@ def plot_torque(cam: cam_utils.Cam, rpms, load):
     lines2, labels2 = ax2.get_legend_handles_labels()
     ax[0].legend(lines2 + lines, labels2 + labels, loc="lower left", ncols=2)
     plt.savefig(
-        f"{cam.curve_name}_cam_torque.pdf", dpi=300, format="pdf", bbox_inches="tight"
+        f"{plots_dir}/{cam.curve_name}_cam_torque.pdf",
+        dpi=300,
+        format="pdf",
+        bbox_inches="tight",
     )
 
     # Add a plot for motor vs cam torques.
@@ -125,7 +131,7 @@ def plot_torque(cam: cam_utils.Cam, rpms, load):
         2,
         figsize=(11, 3),
         layout="constrained",
-        gridspec_kw={"width_ratios": [1, 1]},
+        gridspec_kw={"width_ratios": [1.2, 1]},
     )
     figs.append(fig2)
 
@@ -141,12 +147,12 @@ def plot_torque(cam: cam_utils.Cam, rpms, load):
     avg_t = np.array([np.mean(np.where(t < 0, 0, t)) for t in torques])
     micro_metals = [
         ["(A)", "1400", "15:1", "MP", (1400 - rpms) / 670],
-        # ["(B)", "720", "30:1", "MP", (660 - rpms) / 200],
+        ["(B)", "720", "30:1", "MP", (660 - rpms) / 200],
         # ["(C)", "650", "50:1", "HPCB", (620 - rpms) / 85],
-        ["(D)", "590", "50:1", "HP", (590 - rpms) / 68],
-        ["(E)", "420", "50:1", "MP", (390 - rpms) / 72],
-        ["(F)", "290", "75:1", "MP", (270 - rpms) / 35],
-        # ["(G)", "220", "100:1", "MP", (210 - rpms) / 22],
+        ["(C)", "590", "50:1", "HP", (590 - rpms) / 68],
+        ["(D)", "420", "50:1", "MP", (390 - rpms) / 72],
+        # ["(F)", "290", "75:1", "MP", (270 - rpms) / 35],
+        ["(E)", "220", "100:1", "MP", (210 - rpms) / 22],
     ]
 
     # ax[0].plot(max_t, rpms, label="Max Cam Driving Torque", linestyle="--")
@@ -226,7 +232,7 @@ def plot_torque(cam: cam_utils.Cam, rpms, load):
     matplotlib.table.PAD = 0.3
     t = ax[1].table(data_table, loc="center", cellLoc="center", edges="open")
     t.auto_set_font_size(False)
-    t.set_fontsize(10)
+    t.set_fontsize(11)
     t.auto_set_column_width(col=[0, 1, 2, 3, 4, 5, 6])
     t.scale(1, 1.5)
     ax[1].set_axis_off()
@@ -257,7 +263,7 @@ def plot_torque(cam: cam_utils.Cam, rpms, load):
     # ax.ticklabel_format(axis="both", style="sci", scilimits=(0, 3))
     # ax.set_xticks(np.arange(0, 1.1, 0.1))
     plt.savefig(
-        f"{cam.curve_name}_cam_motor_torque.pdf",
+        f"{plots_dir}/{cam.curve_name}_cam_motor_torque.pdf",
         dpi=300,
         format="pdf",
         bbox_inches="tight",
@@ -270,7 +276,7 @@ def calc_cam(cam: cam_utils.Cam):
     figs = []
     fig, axs = plot_utils.plot_simple_svaj(cam)
     plt.savefig(
-        f"{cam.curve_name}_simple.pdf",
+        f"{plots_dir}/{cam.curve_name}_simple.pdf",
         dpi=300,
         format="pdf",
         bbox_inches="tight",
@@ -288,15 +294,16 @@ def calc_cam(cam: cam_utils.Cam):
 
     load = 0.59  # Bristle Assembly C
     # load = 1.58  # Bristle Assembly D
+    # load = 0.21  # Bristle Assembly A
     # load = 0
 
     cam.set_props(f_mass, b_mass, stroke_length, cam_shaft_diam)
     # rpms = [100, 300, 500, 700]
-    rpms = [200, 400, 600]
+    rpms = [200, 400, 600, 800]
 
     fig, axs = plot_utils.plot_mapped_svaj(cam, rpms)
     plt.savefig(
-        f"{cam.curve_name}_cam_mapped.pdf",
+        f"{plots_dir}/{cam.curve_name}_cam_mapped.pdf",
         dpi=300,
         format="pdf",
         bbox_inches="tight",
@@ -305,7 +312,9 @@ def calc_cam(cam: cam_utils.Cam):
 
     # Export cam points.
     cam.calc_omega(rpms[0])
-    create_fusion_csv(f"{cam.curve_name}_cam_path", cam.theta_mapped, cam.s_mapped)
+    create_fusion_csv(
+        f"{csv_dir}/{cam.curve_name}_cam_path", cam.theta_mapped, cam.s_mapped
+    )
 
     # Plot force requirements.
     fig, ax = plot_force(cam, rpms)
@@ -315,14 +324,14 @@ def calc_cam(cam: cam_utils.Cam):
     torque_figs = plot_torque(cam, rpms, load)
     figs.extend(torque_figs)
 
-    pdf = matplotlib.backends.backend_pdf.PdfPages(f"{cam.curve_name}.pdf")
+    pdf = matplotlib.backends.backend_pdf.PdfPages(f"{plots_dir}/{cam.curve_name}.pdf")
     for fig in figs:  ## will open an empty extra figure :(
         pdf.savefig(fig)
     pdf.close()
 
 
 def main():
-    plt.rcParams.update({"font.size": 10})
+    plt.rcParams.update({"font.size": 11})
 
     curves = [
         ["Cycloidal", cam_utils.generate_symmetrical_cycloid_svaj],
